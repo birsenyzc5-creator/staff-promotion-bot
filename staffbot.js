@@ -3,7 +3,6 @@ const GROUP_ID = 200765830;
 const UNIVERSE_ID = 10216143651;
 const DATASTORE = "PlayerPointsStore_v1";
 
-// Point thresholds -> exact group role names
 const RANKS = [
 	{ points: 100, role: "Junior Barista" },
 	{ points: 200, role: "Barista" },
@@ -60,6 +59,12 @@ async function getPoints(userId) {
 }
 
 async function run() {
+	console.log("=== DEBUG INFO ===");
+	console.log("Key length:", (API_KEY || "").length);
+	console.log("Key starts with:", (API_KEY || "").substring(0, 4));
+	console.log("Key ends with:", (API_KEY || "").slice(-4));
+	console.log("=================");
+
 	const roles = await listRoles();
 	for (const rank of RANKS) {
 		if (!roles[rank.role]) throw new Error(`Group role not found: "${rank.role}"`);
