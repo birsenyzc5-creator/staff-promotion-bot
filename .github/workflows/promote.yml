@@ -12,6 +12,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - run: node -e "console.log('Key length:', (process.env.ROBLOX_API_KEY || '').length)"
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
       - run: node staffbot.js
         env:
           ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
