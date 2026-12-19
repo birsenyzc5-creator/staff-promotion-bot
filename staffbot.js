@@ -10,14 +10,12 @@ const RANK_TIERS = [
   { points: 100, roleName: "Junior Barista" },
 ];
 
-// Public call - NO API key (these endpoints don't accept it)
 async function publicApi(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${res.status} from ${url}: ${await res.text()}`);
   return res.json();
 }
 
-// Authorized call - API key required
 async function authApi(url, options = {}) {
   const res = await fetch(url, {
     ...options,
@@ -43,24 +41,20 @@ async function main() {
 
   console.log(`Found ${members.length} group members.`);
 
-  let datastoreOk = true;
+  let promoted = 0;
   for (const member of members) {
     try {
+      // Key format used by the game: "Player_" .. UserId
       const entry = await authApi(
-        `https://apis.roblox.com/datastores/v1/universes/${UNIVERSE_ID}/datastores/${DATASTORE_NAME}/entries/${member.user.userId}`
+        `https://apis.roblox.com/datastores/v1/universes/${UNIVERSE_ID}/datastores/${DATASTORE_NAME}/entries/Player_${member.user.userId}`
       ).catch((err) => {
-        if (err.message.startsWith("403")) {
-          if (datastoreOk) {
-            console.error("DATASTORE ACCESS DENIED: your API key needs the DataStore scope for universe " + UNIVERSE_ID + " (Read access).");
-            datastoreOk = false;
-          }
-          return null;
-        }
+        if (err.message.startsWith("404")) return null; // no points saved yet - skip silently
         throw err;
       });
-      if (!entry) continue;
+      if (entry === null || entry === undefined) continue;
 
-      const points = typeof entry === "object" ? (entry.Points ?? entry.points ?? entry) : entry;
+      // The game stores points as a plain number
+      const points = typeof entry === "number" ? entry : (entry.Points ?? entry.points ?? 0);
       const tier = RANK_TIERS.find((t) => points >= t.points);
       if (!tier) continue;
 
@@ -73,11 +67,12 @@ async function main() {
         body: JSON.stringify({ roleId: targetRole.id }),
       });
       console.log(`Promoted ${member.user.username} to ${tier.roleName} (${points} points)`);
+      promoted++;
     } catch (err) {
       console.error(`Failed for ${member.user.username}: ${err.message}`);
     }
   }
-  console.log("Done.");
+  console.log(`Done. Promoted ${promoted} member(s).`);
 }
 
 main().catch((e) => { console.error("FATAL:", e.message); process.exit(1); });
